@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>闲鱼闲置文案生成器</title>
+<style>
+*{box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;margin:0;padding:0;}
+body{background:#f6f7f9;padding:16px;max-width:900px;margin:0 auto;}
+.box{background:#fff;padding:18px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 6px rgba(0,0,0,0.08);}
+h2{font-size:20px;color:#222;margin-bottom:16px;}
+h3{font-size:17px;color:#333;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;}
+label{display:block;margin-bottom:6px;font-weight:500;font-size:15px;}
+input{width:100%;padding:12px;border:1px solid #dcdfe6;border-radius:8px;font-size:16px;}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+button{background:#2575fc;color:#fff;border:0;padding:12px 16px;border-radius:8px;font-size:15px;cursor:pointer;flex:1;min-width:130px;}
+button.gray{background:#888;}
+button:active{opacity:0.85;}
+.item{border:1px solid #e5e7eb;padding:14px;border-radius:8px;margin:12px 0;position:relative;}
+.copyBtn{position:absolute;right:10px;top:10px;padding:5px 10px;font-size:13px;background:#555;color:#fff;border:none;border-radius:6px;cursor:pointer;}
+pre{white-space:pre-wrap;word-break:break-all;font-size:15px;color:#333;}
+.empty{color:#999;text-align:center;padding:20px;}
+</style>
+</head>
+<body>
+<div class="box">
+    <h2>闲鱼闲置文案批量生成器</h2>
+    <div>
+        <label>商品名称</label>
+        <input id="goods" placeholder="例：机械键盘、蓝牙耳机、平板电脑">
+    </div>
+    <div class="btns">
+        <button onclick="generate()">批量生成12条文案</button>
+        <button class="gray" onclick="clearResult()">清空本次结果</button>
+    </div>
+</div>
+
+<div class="box">
+    <h3>本次生成文案 <button class="gray" onclick="clearHistory()" style="padding:4px 8px;font-size:13px">清空全部历史</button></h3>
+    <div id="result"></div>
+</div>
+
+<div class="box">
+    <h3>历史保存文案</h3>
+    <div id="historyBox"></div>
+</div>
+
+<script>
+// 词库
+const gradeList = ["98新", "99新", "98~99新", "成色极佳", "自用保养很好"];
+const shopList = ["京东旗舰店购入", "京东官方自营入手", "官方渠道购买"];
+const warrantyList = [
+    "有完整购买记录，尚存官方质保",
+    "购买记录齐全，可出示订单截图",
+    "订单记录都保留着，支持查验"
+];
+const accessoryList = ["原装配件齐全", "全套包装盒与配件都在", "配件完好齐全"];
+const priceRuleList = [
+    "诚心要可小刀，墨迹事多勿扰，爽快包邮。非正品问题可核实，其余个人闲置不退不换。",
+    "诚心买家可以正常沟通，屠龙刀勿来，爽快下单直接包邮发出。",
+    "欢迎诚心入手交流，事多挑剔请绕道，诚信交易包邮。"
+];
+const softEndList = [
+    "当初一时兴起购入，实际使用次数很少，无暗病，功能一切正常。非偏远包邮，诚心可以聊聊。",
+    "自用转手，使用频率不高，没有故障暗病，整体状态良好，诚心买家友好沟通。",
+    "入手后没有频繁使用，整机功能完好，正规渠道入手，诚心想要欢迎咨询。"
+];
+
+function rand(arr){
+    return arr[Math.floor(Math.random()*arr.length)];
+}
+
+// 构建文案【强制商品名前置】
+function buildOne(goods){
+    const grade = rand(gradeList);
+    const shop = rand(shopList);
+    const warranty = rand(warrantyList);
+    const accessory = rand(accessoryList);
+    const prefixArr = [
+        `个人闲置${goods}，${grade}，${shop}，${warranty}`,
+        `个人闲置${goods} ${grade}，${shop}，${warranty}`,
+        `出自用闲置${goods}，${grade}，${shop}，${warranty}`
+    ]
+    const prefix = rand(prefixArr);
+    let body;
+    if(Math.random()>0.5){
+        body = `断舍离清理闲置，平时细心打理，成色维持不错，功能完好无维修，${accessory}。${rand(priceRuleList)}`;
+    }else{
+        body = `个人转让，成色状态很不错，${rand(softEndList)}`;
+    }
+    const fullText = `${prefix}\n${body}`;
+    return fullText;
+}
+
+// 本地存储操作
+function getHistory(){
+    let str = localStorage.getItem("xianyu_text");
+    return str ? JSON.parse(str) : [];
+}
+function saveToHistory(text){
+    let arr = getHistory();
+    arr.unshift(text);
+    if(arr.length>60) arr.length=60;
+    localStorage.setItem("xianyu_text",JSON.stringify(arr));
+    renderHistory();
+}
+function clearHistory(){
+    localStorage.removeItem("xianyu_text");
+    renderHistory();
+    alert("历史记录已清空");
+}
+
+// 渲染历史列表
+function renderHistory(){
+    const box = document.getElementById("historyBox");
+    const list = getHistory();
+    if(list.length===0){
+        box.innerHTML = `<div class="empty">暂无保存历史</div>`;
+        return;
+    }
+    let html = "";
+    list.forEach(t=>{
+        html += `
+        <div class="item">
+            <pre>${t}</pre>
+            <button class="copyBtn" onclick="copyText(this)">复制</button>
+        </div>
+        `
+    })
+    box.innerHTML = html;
+}
+
+function generate(){
+    const goods = document.getElementById("goods").value.trim();
+    if(!goods){
+        alert("请填写商品名称！");
+        return;
+    }
+    const resBox = document.getElementById("result");
+    resBox.innerHTML = "";
+    for(let i=0;i<12;i++){
+        const text = buildOne(goods);
+        saveToHistory(text);
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+            <pre>${text}</pre>
+            <button class="copyBtn" onclick="copyText(this)">复制</button>
+        `;
+        resBox.appendChild(div);
+    }
+}
+function clearResult(){
+    document.getElementById("result").innerHTML = "";
+}
+function copyText(btn){
+    const txt = btn.parentElement.querySelector("pre").innerText;
+    navigator.clipboard.writeText(txt).then(()=>{
+        btn.innerText="已复制!";
+        setTimeout(()=>btn.innerText="复制",1200);
+    })
+}
+
+window.onload=function(){
+    renderHistory();
+}
+</script>
+</body>
+</html>
